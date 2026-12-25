@@ -239,18 +239,6 @@
   .spel button.spel-ok{border-color:var(--gray-300);color:var(--gray-500);}
 
   /* ── UREN PER DAG ── */
-  .dag-kop{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12.5px;font-weight:700;color:var(--gray-500);}
-  .dag-kop strong{margin-left:auto;color:var(--primary);font-weight:900;}
-  .dag-kop button{border:none;background:var(--gray-100);color:var(--gray-700);border-radius:6px;width:30px;height:28px;font-size:16px;line-height:1;cursor:pointer;}
-  .dag-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:14px;}
-  .dag{font-family:inherit;border:1.5px solid var(--gray-200);border-radius:8px;background:white;padding:7px 2px;text-align:center;cursor:pointer;color:var(--gray-500);}
-  .dag:hover{border-color:var(--secondary);}
-  .dag span{display:block;font-size:11px;font-weight:700;}
-  .dag b{display:block;font-size:15px;font-weight:900;margin-top:2px;color:var(--gray-300);}
-  .dag.heeft b{color:#d97706;}
-  .dag.vol b{color:#16a34a;}
-  .dag.vandaag span{color:var(--secondary);}
-  .dag.gekozen{border-color:var(--secondary);background:var(--secondary-light);}
   .total-bar small{display:block;font-size:11.5px;font-weight:600;color:var(--gray-400);margin-top:2px;}
   tr.dagrow,tr.dagrow:hover{background:var(--secondary-light);}
   tr.dagrow>td{padding:8px 14px;}
@@ -302,9 +290,6 @@
     .entry-row-remove{width:36px;height:36px;}
     .datum-grid{grid-template-columns:1fr !important;gap:0 !important;}
     .spel button{font-size:14px;padding:7px 13px;border-radius:18px;}
-    .dag-week{gap:4px;}
-    .dag b{font-size:13px;}
-    .dag-kop button{width:38px;height:34px;}
     .dagrow-in button,.ov-keuze button{font-size:13px;padding:6px 12px;border-radius:16px;}
     .dagrow-in button.dag-naam{font-size:15px;padding:4px 0;}
     tr.dagrow{border-radius:8px;margin:14px 0 8px;}
@@ -422,7 +407,6 @@
       </div>
       <div id="dupWarning" class="dup-warning">⚠️ <strong>Let op:</strong> Er bestaat al een registratie voor deze datum. Nieuwe rijen worden toegevoegd aan de bestaande invoer.</div>
     </div>
-    <div id="dagWeek"></div>
     <div class="entry-rows" id="entryRows"></div>
     <button class="add-row-btn" onclick="addEntryRow('','','','',true)">+ Project toevoegen</button>
     <div class="total-bar" id="totalBar">
@@ -1423,40 +1407,15 @@ function recalcTotal(){
   document.getElementById('totalLabel').textContent=datum?`Totaal ${dagLabel(datum)}`:'Totaal nieuwe invoer';
   document.getElementById('totalSub').textContent=al?`${al.toFixed(2)} u al geregistreerd + ${nieuw.toFixed(2)} u nieuw`:'';
   el.textContent=t.toFixed(2)+' u';
-  renderDagWeek();
   bar.className='total-bar';
   if(t>0&&t<8)bar.classList.add('warn');
   else if(t>=8)bar.classList.add('ok');
 }
 
-// ── UREN PER DAG (weekstrook bij invoer) ──
-let dagWeekDatum=null; // week die getoond wordt als het datumveld leeg is (bv. net na opslaan)
+// ── UREN PER DAG ──
 function isoDatum(iso){const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d);}
 function dagLabel(iso){return isoDatum(iso).toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short'});}
 function urenOpDag(iso){return entries.reduce((s,e)=>e.datum===iso?s+(e.uren||0):s,0);}
-function renderDagWeek(){
-  const el=document.getElementById('dagWeek');if(!el)return;
-  const gekozen=document.getElementById('inp-datum').value;
-  if(gekozen)dagWeekDatum=gekozen;
-  const vandaag=dIso(new Date());
-  const ma=isoDatum(dagWeekDatum||vandaag);
-  ma.setDate(ma.getDate()-(ma.getDay()+6)%7);
-  let totaal=0,cellen='';
-  for(let i=0;i<7;i++){
-    const d=new Date(ma.getFullYear(),ma.getMonth(),ma.getDate()+i),iso=dIso(d),u=urenOpDag(iso);
-    totaal+=u;
-    const cls=['dag',u>=8?'vol':u>0?'heeft':'',iso===vandaag?'vandaag':'',iso===gekozen?'gekozen':''].filter(Boolean).join(' ');
-    cellen+=`<button type="button" class="${cls}" onclick="kiesDag('${iso}')" title="${dagLabel(iso)}: ${u.toFixed(2)} u"><span>${d.toLocaleDateString('nl-BE',{weekday:'short'})} ${d.getDate()}</span><b>${u?u.toFixed(2):'–'}</b></button>`;
-  }
-  const zo=new Date(ma.getFullYear(),ma.getMonth(),ma.getDate()+6);
-  const kort=d=>d.toLocaleDateString('nl-BE',{day:'numeric',month:'short'});
-  el.innerHTML=`<div class="dag-kop"><button type="button" onclick="schuifWeek(-7)" aria-label="Vorige week">‹</button><span>${kort(ma)} – ${kort(zo)}</span><button type="button" onclick="schuifWeek(7)" aria-label="Volgende week">›</button><strong>Week: ${totaal.toFixed(2)} u</strong></div><div class="dag-week">${cellen}</div>`;
-}
-function kiesDag(iso){document.getElementById('inp-datum').value=iso;checkDuplicate();}
-function schuifWeek(n){
-  const d=isoDatum(document.getElementById('inp-datum').value||dagWeekDatum||dIso(new Date()));
-  d.setDate(d.getDate()+n);kiesDag(dIso(d));
-}
 
 function checkDuplicate(){
   recalcTotal();
